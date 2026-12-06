@@ -57,7 +57,7 @@ const DEFAULT_PRODUCTS = [
     name: "Sepatu Khas Salatiga",
     category: "Fashion & Batik",
     price: 145000,
-    image: "img/rejasa-sepatu.jpg",
+    image: "img/sepatu.jpg",
     tag: "Fashion",
     description: "Sepatu dengan desain unik dan nyaman digunakan.",
     variants: {
@@ -83,7 +83,7 @@ const DEFAULT_PRODUCTS = [
     name: "Dompet Tradisional",
     category: "Fashion & Batik",
     price: 65000,
-    image: "img/rejasa-dompet.jpg",
+    image: "img/dompet.jpg",
     tag: "Daily Essential",
     description: "Dompet praktis dengan desain menarik.",
     variants: {
