@@ -21,7 +21,61 @@ const STORAGE = {
   cart: "larassena_cart",
   orders: "larassena_orders"
 };
+/* =====================================================
+   RESET LOCAL STORAGE SAAT WEBSITE PERTAMA DIBUKA
+===================================================== */
 
+const FIRST_VISIT_KEY = "larassena_first_visit";
+
+function initializeStorage() {
+  const alreadyInitialized = localStorage.getItem(FIRST_VISIT_KEY);
+
+  // Jika pertama kali dibuka, gunakan data awal.
+  if (!alreadyInitialized) {
+    localStorage.removeItem(STORAGE.products);
+    localStorage.removeItem(STORAGE.cart);
+    localStorage.removeItem(STORAGE.orders);
+
+    saveData(STORAGE.products, DEFAULT_PRODUCTS);
+    saveData(STORAGE.cart, []);
+    saveData(STORAGE.orders, []);
+
+    localStorage.setItem(FIRST_VISIT_KEY, "true");
+  }
+}
+function initializeLarassena() {
+  // Periksa dan inisialisasi localStorage.
+  initializeStorage();
+
+  // Ambil data keranjang terbaru.
+  cart = getCart();
+
+  const footerWa = $("#footerWhatsApp");
+  if (footerWa) {
+    footerWa.href = whatsappLink(
+      "Halo LARASSENA, saya ingin bertanya."
+    );
+  }
+
+  if (!location.search) {
+    history.replaceState(
+      {},
+      "",
+      `${location.pathname}?page=home`
+    );
+  }
+
+  renderPage();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeLarassena
+  );
+} else {
+  initializeLarassena();
+}
 const $ = (selector, parent = document) =>
   parent.querySelector(selector);
 
