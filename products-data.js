@@ -70,7 +70,7 @@ const DEFAULT_PRODUCTS = [
     name: "Aksesori Pesona Rejasa",
     category: "Fashion & Batik",
     price: 45000,
-    image: "img/Aksesoris Rejasa.jpeg",
+    image: "img/aksesoris_rejasa.jpg",
     tag: "Cute Things",
     description: "Aksesori bernuansa lokal untuk melengkapi penampilan.",
     variants: {
