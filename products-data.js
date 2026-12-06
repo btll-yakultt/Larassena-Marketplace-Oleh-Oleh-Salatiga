@@ -44,7 +44,7 @@ const DEFAULT_PRODUCTS = [
     name: "Tas Khas Salatiga",
     category: "Fashion & Batik",
     price: 95000,
-    image: "img/rejasa-tas.jpg",
+    image: "img/tas.jpg",
     tag: "Favorite",
     description: "Tas dengan desain menarik untuk aktivitas sehari-hari.",
     variants: {
