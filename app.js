@@ -1,9 +1,9 @@
 
 /* =====================================================
    LARASSENA MARKETPLACE
-   Main JavaScript
-   Versi perbaikan: navigasi, katalog, keranjang,
-   checkout, nota, dan WhatsApp.
+   MAIN JAVASCRIPT
+   Navigasi, katalog, keranjang, checkout,
+   nota, WhatsApp, dan reset sesi.
 ===================================================== */
 
 /* =====================================================
@@ -11,7 +11,7 @@
 ===================================================== */
 
 const CONFIG = {
-  whatsapp: "6281234567890", // GANTI DENGAN NOMOR WA TOKO
+  whatsapp: "6281234567890",
   storeName: "LARASSENA",
   currency: "IDR"
 };
@@ -21,61 +21,13 @@ const STORAGE = {
   cart: "larassena_cart",
   orders: "larassena_orders"
 };
+
+const FIRST_VISIT_KEY = "larassena_session_initialized";
+
 /* =====================================================
-   RESET LOCAL STORAGE SAAT WEBSITE PERTAMA DIBUKA
+   2. FUNGSI DASAR
 ===================================================== */
 
-const FIRST_VISIT_KEY = "larassena_first_visit";
-
-function initializeStorage() {
-  const alreadyInitialized = localStorage.getItem(FIRST_VISIT_KEY);
-
-  // Jika pertama kali dibuka, gunakan data awal.
-  if (!alreadyInitialized) {
-    localStorage.removeItem(STORAGE.products);
-    localStorage.removeItem(STORAGE.cart);
-    localStorage.removeItem(STORAGE.orders);
-
-    saveData(STORAGE.products, DEFAULT_PRODUCTS);
-    saveData(STORAGE.cart, []);
-    saveData(STORAGE.orders, []);
-
-    localStorage.setItem(FIRST_VISIT_KEY, "true");
-  }
-}
-function initializeLarassena() {
-  // Periksa dan inisialisasi localStorage.
-  initializeStorage();
-
-  // Ambil data keranjang terbaru.
-  cart = getCart();
-
-  const footerWa = $("#footerWhatsApp");
-  if (footerWa) {
-    footerWa.href = whatsappLink(
-      "Halo LARASSENA, saya ingin bertanya."
-    );
-  }
-
-  if (!location.search) {
-    history.replaceState(
-      {},
-      "",
-      `${location.pathname}?page=home`
-    );
-  }
-
-  renderPage();
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    initializeLarassena
-  );
-} else {
-  initializeLarassena();
-}
 const $ = (selector, parent = document) =>
   parent.querySelector(selector);
 
@@ -119,25 +71,51 @@ function escapeHTML(value = "") {
 }
 
 /* =====================================================
-   2. DATA PRODUK LARASSENA
+   3. RESET LOCAL STORAGE SAAT SESI BARU
 ===================================================== */
 
+function initializeStorage() {
+  try {
+    const initialized = sessionStorage.getItem(FIRST_VISIT_KEY);
 
-/* Produk awal hanya dimasukkan jika database belum tersedia.
-   Produk yang sudah diedit melalui admin tidak ditimpa. */
+    if (!initialized) {
+      localStorage.removeItem(STORAGE.products);
+      localStorage.removeItem(STORAGE.cart);
+      localStorage.removeItem(STORAGE.orders);
 
-if (!localStorage.getItem(STORAGE.products)) {
-  saveData(STORAGE.products, DEFAULT_PRODUCTS);
+      saveData(STORAGE.products, DEFAULT_PRODUCTS);
+      saveData(STORAGE.cart, []);
+      saveData(STORAGE.orders, []);
+
+      sessionStorage.setItem(FIRST_VISIT_KEY, "true");
+    }
+
+    if (!localStorage.getItem(STORAGE.products)) {
+      saveData(STORAGE.products, DEFAULT_PRODUCTS);
+    }
+
+    if (!localStorage.getItem(STORAGE.cart)) {
+      saveData(STORAGE.cart, []);
+    }
+
+    if (!localStorage.getItem(STORAGE.orders)) {
+      saveData(STORAGE.orders, []);
+    }
+
+  } catch (error) {
+    console.error("Gagal menginisialisasi penyimpanan:", error);
+  }
 }
+
+/* =====================================================
+   4. DATA PRODUK
+===================================================== */
+
+// DEFAULT_PRODUCTS harus didefinisikan di products.js
+// dan products.js harus dimuat sebelum main.js.
 
 function getProducts() {
   return readData(STORAGE.products, DEFAULT_PRODUCTS);
-}
-
-/* Gambar diambil dari katalog agar keranjang/pesanan tetap ringan. */
-function imageOf(item) {
-  const product = getProducts().find(p => Number(p.id) === Number(item.id));
-  return (product && product.image) || item.image || "img/placeholder.svg";
 }
 
 function getCart() {
@@ -148,11 +126,21 @@ function getOrders() {
   return readData(STORAGE.orders, []);
 }
 
+function imageOf(item) {
+  const product = getProducts().find(
+    p => Number(p.id) === Number(item.id)
+  );
+
+  return (product && product.image) ||
+    item.image ||
+    "img/placeholder.svg";
+}
+
 /* =====================================================
-   3. KERANJANG
+   5. KERANJANG
 ===================================================== */
 
-let cart = getCart();
+let cart = [];
 
 function saveCart() {
   saveData(STORAGE.cart, cart);
@@ -160,13 +148,17 @@ function saveCart() {
 }
 
 function cartTotal() {
-  return cart.reduce((total, item) =>
-    total + (Number(item.price) * Number(item.qty)), 0);
+  return cart.reduce(
+    (total, item) => total + Number(item.price) * Number(item.qty),
+    0
+  );
 }
 
 function cartQuantity() {
-  return cart.reduce((total, item) =>
-    total + Number(item.qty), 0);
+  return cart.reduce(
+    (total, item) => total + Number(item.qty),
+    0
+  );
 }
 
 function updateCartCount() {
@@ -178,13 +170,13 @@ function updateCartCount() {
       void element.offsetWidth;
       element.classList.add("bump");
     }
+
     element.textContent = count;
   });
 }
 
-
 /* =====================================================
-   4. KOMPONEN UMUM
+   6. KOMPONEN UMUM
 ===================================================== */
 
 const CATEGORY_ICONS = {
@@ -201,10 +193,10 @@ const CATEGORY_INFO = [
   ["Minuman", "Teman santai dengan rasa istimewa"]
 ];
 
-/* Jika foto produk belum ada, tampilkan ikon kategori. */
-window.larassenaImgError = function (img) {
+window.larassenaImgError = function(img) {
   const wrap = img.parentElement;
   img.style.display = "none";
+
   if (wrap) wrap.classList.add("no-img");
 };
 
@@ -213,11 +205,12 @@ function productImage(product) {
 
   return `
     <img
-      src="${escapeHTML(product.image)}"
+      src="${escapeHTML(product.image || "img/placeholder.svg")}"
       alt="${escapeHTML(product.name)}"
       loading="lazy"
       onerror="larassenaImgError(this)"
     >
+
     <div class="fallback" aria-hidden="true">
       <b>${icon}</b>
       <span>${escapeHTML(product.category)}</span>
@@ -232,8 +225,10 @@ function pageHero(eyebrow, title, text, crumb) {
         <span class="eyebrow">${eyebrow}</span>
         <h1>${title}</h1>
         <p>${text}</p>
+
         <div class="breadcrumb">
-          <a href="?page=home" data-page="home">Beranda</a> / ${crumb}
+          <a href="?page=home" data-page="home">Beranda</a>
+          / ${crumb}
         </div>
       </div>
     </section>
@@ -248,32 +243,47 @@ function productCard(product) {
 
       <div class="product-image">
         ${productImage(product)}
-        <span class="product-tag">${escapeHTML(product.tag || "Local Product")}</span>
+        <span class="product-tag">
+          ${escapeHTML(product.tag || "Local Product")}
+        </span>
       </div>
 
       <div class="product-info">
         <small>${escapeHTML(product.category)}</small>
         <h3>${escapeHTML(product.name)}</h3>
-        <p class="product-description">${escapeHTML(product.description || "")}</p>
-        <strong class="product-price">${money(product.price)}</strong>
+
+        <p class="product-description">
+          ${escapeHTML(product.description || "")}
+        </p>
+
+        <strong class="product-price">
+          ${money(product.price)}
+        </strong>
 
         <div class="product-variants">
           ${variants.map(([name, values]) => `
             <label>
               <span>${escapeHTML(name)}</span>
+
               <select
                 data-product-variant="${product.id}"
                 data-variant-name="${escapeHTML(name)}"
               >
                 ${(Array.isArray(values) ? values : []).map(value => `
-                  <option value="${escapeHTML(value)}">${escapeHTML(value)}</option>
+                  <option value="${escapeHTML(value)}">
+                    ${escapeHTML(value)}
+                  </option>
                 `).join("")}
               </select>
             </label>
           `).join("")}
         </div>
 
-        <button type="button" class="add-cart-btn" data-add-cart="${product.id}">
+        <button
+          type="button"
+          class="add-cart-btn"
+          data-add-cart="${product.id}"
+        >
           + Tambah ke Keranjang
         </button>
       </div>
@@ -282,7 +292,7 @@ function productCard(product) {
 }
 
 /* =====================================================
-   5. HALAMAN BERANDA
+   7. HALAMAN BERANDA
 ===================================================== */
 
 function homePage() {
@@ -290,8 +300,12 @@ function homePage() {
   const featured = products.slice(0, 4);
 
   const marquee = [
-    "Batik Salatiga", "Kerajinan Tangan", "Kuliner Khas",
-    "Oleh-oleh Pilihan", "Karya UMKM Lokal", "Cita Rasa Jawa"
+    "Batik Salatiga",
+    "Kerajinan Tangan",
+    "Kuliner Khas",
+    "Oleh-oleh Pilihan",
+    "Karya UMKM Lokal",
+    "Cita Rasa Jawa"
   ];
 
   return `
@@ -301,7 +315,10 @@ function homePage() {
         <div class="hero-content">
           <span class="hero-eyebrow">JAVANESE LOCAL TREASURES</span>
 
-          <h1>Cerita Lokal,<br><span>Pesona Tak Terlupakan.</span></h1>
+          <h1>
+            Cerita Lokal,<br>
+            <span>Pesona Tak Terlupakan.</span>
+          </h1>
 
           <p>
             Temukan keindahan batik, kerajinan, dan cita rasa khas
@@ -309,8 +326,13 @@ function homePage() {
           </p>
 
           <div class="hero-buttons">
-            <a href="?page=catalog" class="primary-btn" data-page="catalog">Jelajahi Produk →</a>
-            <a href="?page=about" class="secondary-btn" data-page="about">Tentang Kami</a>
+            <a href="?page=catalog" class="primary-btn" data-page="catalog">
+              Jelajahi Produk →
+            </a>
+
+            <a href="?page=about" class="secondary-btn" data-page="about">
+              Tentang Kami
+            </a>
           </div>
 
           <div class="hero-stats">
@@ -322,17 +344,30 @@ function homePage() {
 
         <div class="hero-visual">
           <div class="hero-image">
-            <img src="img/hero-salatiga.jpg" alt="Suasana kota Salatiga" onerror="this.style.display='none'">
-            <div class="hero-image-caption">LOCAL CULTURE · LOCAL STORY</div>
+            <img
+              src="img/hero-salatiga.jpg"
+              alt="Suasana kota Salatiga"
+              onerror="this.style.display='none'"
+            >
+            <div class="hero-image-caption">
+              LOCAL CULTURE · LOCAL STORY
+            </div>
           </div>
 
           <div class="float-card one">
             <span class="ico">✿</span>
-            <div><strong>Batik Khas</strong><small>Motif Plumpungan</small></div>
+            <div>
+              <strong>Batik Khas</strong>
+              <small>Motif Plumpungan</small>
+            </div>
           </div>
+
           <div class="float-card two">
             <span class="ico">♡</span>
-            <div><strong>Oleh-oleh</strong><small>Rasa yang dirindukan</small></div>
+            <div>
+              <strong>Oleh-oleh</strong>
+              <small>Rasa yang dirindukan</small>
+            </div>
           </div>
         </div>
 
@@ -341,7 +376,9 @@ function homePage() {
 
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
-        ${[...marquee, ...marquee].map(text => `<span>${text}</span>`).join("")}
+        ${[...marquee, ...marquee].map(text => `
+          <span>${text}</span>
+        `).join("")}
       </div>
     </div>
 
@@ -355,7 +392,10 @@ function homePage() {
 
         <div class="category-grid">
           ${CATEGORY_INFO.map(([name, description]) => `
-            <button class="category-card reveal" data-category-link="${escapeHTML(name)}">
+            <button
+              class="category-card reveal"
+              data-category-link="${escapeHTML(name)}"
+            >
               <span class="category-icon">${CATEGORY_ICONS[name]}</span>
               <h3>${escapeHTML(name)}</h3>
               <p>${escapeHTML(description)}</p>
@@ -374,10 +414,14 @@ function homePage() {
           <p>Beberapa pilihan menarik dari koleksi LARASSENA.</p>
         </div>
 
-        <div class="product-grid">${featured.map(productCard).join("")}</div>
+        <div class="product-grid">
+          ${featured.map(productCard).join("")}
+        </div>
 
         <div class="center-button">
-          <a href="?page=catalog" class="primary-btn" data-page="catalog">Lihat Semua Produk →</a>
+          <a href="?page=catalog" class="primary-btn" data-page="catalog">
+            Lihat Semua Produk →
+          </a>
         </div>
       </div>
     </section>
@@ -411,18 +455,22 @@ function homePage() {
       <div class="container reveal">
         <span class="eyebrow">OUR LITTLE STORY</span>
         <h2>Tradisi yang Tetap Hidup di Setiap Karya.</h2>
+
         <p>
           LARASSENA hadir untuk memperkenalkan karya UMKM lokal dan
           menghadirkan pengalaman belanja produk daerah dengan cara yang lebih mudah.
         </p>
-        <a href="?page=about" class="secondary-btn" data-page="about">Kenali LARASSENA →</a>
+
+        <a href="?page=about" class="secondary-btn" data-page="about">
+          Kenali LARASSENA →
+        </a>
       </div>
     </section>
   `;
 }
 
 /* =====================================================
-   6. HALAMAN KATALOG PRODUK
+   8. HALAMAN KATALOG
 ===================================================== */
 
 function catalogPage(category = "") {
@@ -440,7 +488,12 @@ function catalogPage(category = "") {
       <div class="container">
 
         <div class="catalog-toolbar">
-          <input type="search" id="productSearch" placeholder="Cari produk favoritmu..." aria-label="Cari produk">
+          <input
+            type="search"
+            id="productSearch"
+            placeholder="Cari produk favoritmu..."
+            aria-label="Cari produk"
+          >
 
           <select id="catalogSort" aria-label="Urutkan produk">
             <option value="default">Urutan Default</option>
@@ -452,8 +505,14 @@ function catalogPage(category = "") {
 
         <div class="category-filter">
           ${categories.map(name => `
-            <button class="filter-btn ${category === name || (!category && name === "Semua") ? "active" : ""}"
-              data-filter-category="${escapeHTML(name)}">
+            <button
+              class="filter-btn ${
+                category === name || (!category && name === "Semua")
+                  ? "active"
+                  : ""
+              }"
+              data-filter-category="${escapeHTML(name)}"
+            >
               ${escapeHTML(name)}
             </button>
           `).join("")}
@@ -473,8 +532,8 @@ let sortType = "default";
 
 function renderCatalog(category = activeCategory) {
   activeCategory = category || "";
-  const container = $("#catalogProducts");
 
+  const container = $("#catalogProducts");
   if (!container) return;
 
   const list = getProducts().filter(product => {
@@ -483,24 +542,37 @@ function renderCatalog(category = activeCategory) {
       activeCategory === "Semua" ||
       product.category === activeCategory;
 
-    const text = `${product.name} ${product.category} ${product.description || ""}`.toLowerCase();
+    const text = `
+      ${product.name}
+      ${product.category}
+      ${product.description || ""}
+    `.toLowerCase();
 
     return matchesCategory && text.includes(searchKeyword);
   });
 
-  if (sortType === "low") list.sort((a, b) => a.price - b.price);
-  else if (sortType === "high") list.sort((a, b) => b.price - a.price);
-  else if (sortType === "az") list.sort((a, b) => a.name.localeCompare(b.name));
+  if (sortType === "low") {
+    list.sort((a, b) => a.price - b.price);
+  } else if (sortType === "high") {
+    list.sort((a, b) => b.price - a.price);
+  } else if (sortType === "az") {
+    list.sort((a, b) => a.name.localeCompare(b.name));
+  }
 
   container.innerHTML = list.length
     ? list.map(productCard).join("")
-    : `<div class="empty-state">
-         <h3>Produk tidak ditemukan.</h3>
-         <p>Coba gunakan kata kunci atau kategori lain.</p>
-       </div>`;
+    : `
+      <div class="empty-state">
+        <h3>Produk tidak ditemukan.</h3>
+        <p>Coba gunakan kata kunci atau kategori lain.</p>
+      </div>
+    `;
 
   const result = $("#catalogResult");
-  if (result) result.textContent = `${list.length} produk ditemukan`;
+
+  if (result) {
+    result.textContent = `${list.length} produk ditemukan`;
+  }
 
   $$(".filter-btn").forEach(button => {
     button.classList.toggle(
@@ -513,13 +585,18 @@ function renderCatalog(category = activeCategory) {
 }
 
 /* =====================================================
-   7. HALAMAN MENU (DAFTAR HARGA)
+   9. HALAMAN MENU
 ===================================================== */
 
 function menuPage() {
   const products = getProducts();
+
   const knownNames = CATEGORY_INFO.map(c => c[0]);
-  const extra = [...new Set(products.map(p => p.category))].filter(c => !knownNames.includes(c));
+
+  const extra = [
+    ...new Set(products.map(p => p.category))
+  ].filter(c => !knownNames.includes(c));
+
   const groups = [...knownNames, ...extra];
 
   return `
@@ -535,8 +612,13 @@ function menuPage() {
 
         <div class="menu-tabs">
           ${groups.map(name => `
-            <a href="#menu-${slug(name)}" class="filter-btn" data-menu-anchor="${slug(name)}">
-              ${CATEGORY_ICONS[name] || "✦"} ${escapeHTML(name)}
+            <a
+              href="#menu-${slug(name)}"
+              class="filter-btn"
+              data-menu-anchor="${slug(name)}"
+            >
+              ${CATEGORY_ICONS[name] || "✦"}
+              ${escapeHTML(name)}
             </a>
           `).join("")}
         </div>
@@ -544,12 +626,19 @@ function menuPage() {
         <div class="menu-layout">
           ${groups.map(name => {
             const items = products.filter(p => p.category === name);
+
             if (!items.length) return "";
 
             return `
-              <div class="menu-group reveal ${items.length > 6 ? "wide" : ""}" id="menu-${slug(name)}">
+              <div
+                class="menu-group reveal ${items.length > 6 ? "wide" : ""}"
+                id="menu-${slug(name)}"
+              >
                 <div class="menu-group-head">
-                  <span class="category-icon">${CATEGORY_ICONS[name] || "✦"}</span>
+                  <span class="category-icon">
+                    ${CATEGORY_ICONS[name] || "✦"}
+                  </span>
+
                   <div>
                     <h2>${escapeHTML(name)}</h2>
                     <small>${items.length} produk</small>
@@ -558,10 +647,17 @@ function menuPage() {
 
                 ${items.map(item => `
                   <div class="menu-item">
-                    <h3>${escapeHTML(item.name)} ${item.tag ? `<em>${escapeHTML(item.tag)}</em>` : ""}</h3>
+                    <h3>
+                      ${escapeHTML(item.name)}
+                      ${item.tag ? `<em>${escapeHTML(item.tag)}</em>` : ""}
+                    </h3>
+
                     <span class="menu-price">${money(item.price)}</span>
                     <p>${escapeHTML(item.description || "")}</p>
-                    <button class="menu-add" data-menu-add="${item.id}">+ Pesan</button>
+
+                    <button class="menu-add" data-menu-add="${item.id}">
+                      + Pesan
+                    </button>
                   </div>
                 `).join("")}
               </div>
@@ -571,7 +667,14 @@ function menuPage() {
 
         <p class="catalog-result" style="text-align:center;margin-top:36px">
           Tombol “Pesan” memakai varian pertama. Untuk memilih varian lain,
-          buka <a href="?page=catalog" data-page="catalog" style="text-decoration:underline;color:var(--brown)">Katalog Produk</a>.
+          buka
+          <a
+            href="?page=catalog"
+            data-page="catalog"
+            style="text-decoration:underline;color:var(--brown)"
+          >
+            Katalog Produk
+          </a>.
         </p>
 
       </div>
@@ -580,11 +683,14 @@ function menuPage() {
 }
 
 function slug(text) {
-  return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /* =====================================================
-   8. HALAMAN TENTANG KAMI
+   10. HALAMAN TENTANG KAMI
 ===================================================== */
 
 function aboutPage() {
@@ -600,7 +706,11 @@ function aboutPage() {
       <div class="container about-content">
 
         <div class="about-image reveal">
-          <img src="img/hero-salatiga.jpg" alt="Salatiga" onerror="this.style.display='none'">
+          <img
+            src="img/hero-salatiga.jpg"
+            alt="Salatiga"
+            onerror="this.style.display='none'"
+          >
         </div>
 
         <div class="about-text reveal">
@@ -612,12 +722,15 @@ function aboutPage() {
             produk UMKM lokal, mulai dari batik, kerajinan, hingga makanan dan
             minuman khas daerah.
           </p>
+
           <p>
             Kami ingin membantu memperkenalkan kekayaan produk lokal melalui
             pengalaman belanja digital yang mudah, menarik, dan nyaman digunakan.
           </p>
 
-          <a href="?page=catalog" class="primary-btn" data-page="catalog">Temukan Koleksi Kami →</a>
+          <a href="?page=catalog" class="primary-btn" data-page="catalog">
+            Temukan Koleksi Kami →
+          </a>
         </div>
 
       </div>
@@ -631,19 +744,37 @@ function aboutPage() {
         </div>
 
         <div class="values-grid">
-          <div class="value-card reveal"><span class="num">01</span><h3>Local Pride</h3><p>Mengangkat potensi dan karya UMKM lokal.</p></div>
-          <div class="value-card reveal"><span class="num">02</span><h3>Authentic Story</h3><p>Memperkenalkan nilai budaya melalui produk.</p></div>
-          <div class="value-card reveal"><span class="num">03</span><h3>Easy Shopping</h3><p>Memberikan pengalaman belanja yang praktis.</p></div>
+          <div class="value-card reveal">
+            <span class="num">01</span>
+            <h3>Local Pride</h3>
+            <p>Mengangkat potensi dan karya UMKM lokal.</p>
+          </div>
+
+          <div class="value-card reveal">
+            <span class="num">02</span>
+            <h3>Authentic Story</h3>
+            <p>Memperkenalkan nilai budaya melalui produk.</p>
+          </div>
+
+          <div class="value-card reveal">
+            <span class="num">03</span>
+            <h3>Easy Shopping</h3>
+            <p>Memberikan pengalaman belanja yang praktis.</p>
+          </div>
         </div>
       </div>
     </section>
 
     <section class="section">
       <div class="container vm-grid">
+
         <div class="vm-card reveal">
           <span class="eyebrow">VISI</span>
           <h3>Ke Mana Kami Melangkah</h3>
-          <p>Menjadi etalase digital yang membawa produk UMKM Salatiga dikenal lebih luas dan dicintai banyak orang.</p>
+          <p>
+            Menjadi etalase digital yang membawa produk UMKM Salatiga
+            dikenal lebih luas dan dicintai banyak orang.
+          </p>
         </div>
 
         <div class="vm-card light reveal">
@@ -655,6 +786,7 @@ function aboutPage() {
             <li>Menjaga dan memperkenalkan budaya lewat setiap produk.</li>
           </ul>
         </div>
+
       </div>
     </section>
 
@@ -665,7 +797,13 @@ function aboutPage() {
             <h2>Ada pertanyaan?</h2>
             <p>Hubungi kami melalui WhatsApp, kami siap membantu.</p>
           </div>
-          <a class="primary-btn" href="${whatsappLink("Halo LARASSENA, saya ingin bertanya.")}" target="_blank" rel="noopener">
+
+          <a
+            class="primary-btn"
+            href="${whatsappLink("Halo LARASSENA, saya ingin bertanya.")}"
+            target="_blank"
+            rel="noopener"
+          >
             Chat WhatsApp →
           </a>
         </div>
@@ -675,7 +813,7 @@ function aboutPage() {
 }
 
 /* =====================================================
-   9. KERANJANG
+   11. FUNGSI TAMBAH KE KERANJANG
 ===================================================== */
 
 function selectedVariants(id, card) {
@@ -689,7 +827,9 @@ function selectedVariants(id, card) {
 }
 
 function addToCart(id, variants = {}) {
-  const product = getProducts().find(p => Number(p.id) === Number(id));
+  const product = getProducts().find(
+    p => Number(p.id) === Number(id)
+  );
 
   if (!product) {
     showToast("Produk tidak ditemukan.");
@@ -697,6 +837,7 @@ function addToCart(id, variants = {}) {
   }
 
   const key = `${product.id}-${JSON.stringify(variants)}`;
+
   const existing = cart.find(item => item.key === key);
 
   if (existing) {
@@ -715,12 +856,14 @@ function addToCart(id, variants = {}) {
 
   saveCart();
   showToast(`${product.name} ditambahkan ke keranjang.`);
+
   return true;
 }
 
 function flashButton(button, done, original) {
   button.classList.add("added");
   button.textContent = done;
+
   setTimeout(() => {
     button.classList.remove("added");
     button.textContent = original;
@@ -728,7 +871,7 @@ function flashButton(button, done, original) {
 }
 
 /* =====================================================
-   10. HALAMAN PEMESANAN
+   12. HALAMAN PEMESANAN
 ===================================================== */
 
 function cartPage() {
@@ -747,7 +890,14 @@ function cartPage() {
 
           <div class="cart-items-area">
             <div class="cart-list" id="cartItems"></div>
-            <a href="?page=catalog" class="secondary-btn" data-page="catalog">← Lanjut Belanja</a>
+
+            <a
+              href="?page=catalog"
+              class="secondary-btn"
+              data-page="catalog"
+            >
+              ← Lanjut Belanja
+            </a>
           </div>
 
           <aside class="checkout-box">
@@ -764,16 +914,35 @@ function cartPage() {
             <h3>Informasi Pelanggan</h3>
 
             <form id="checkoutForm">
+
               <label>Nama Lengkap
-                <input type="text" name="name" placeholder="Nama pelanggan" required minlength="2" autocomplete="name">
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Nama pelanggan"
+                  required
+                  minlength="2"
+                  autocomplete="name"
+                >
               </label>
 
               <label>Nomor WhatsApp
-                <input type="tel" name="phone" placeholder="Contoh: 081234567890" required autocomplete="tel">
+                <input
+                  type="tel"
+                  name="phone"
+                  placeholder="Contoh: 081234567890"
+                  required
+                  autocomplete="tel"
+                >
               </label>
 
               <label>Alamat Pengiriman
-                <textarea name="address" placeholder="Masukkan alamat lengkap" rows="3" required></textarea>
+                <textarea
+                  name="address"
+                  placeholder="Masukkan alamat lengkap"
+                  rows="3"
+                  required
+                ></textarea>
               </label>
 
               <label>Metode Pembayaran
@@ -786,12 +955,25 @@ function cartPage() {
               </label>
 
               <label>Catatan Pesanan (Opsional)
-                <textarea name="note" rows="2" placeholder="Catatan tambahan..."></textarea>
+                <textarea
+                  name="note"
+                  rows="2"
+                  placeholder="Catatan tambahan..."
+                ></textarea>
               </label>
 
-              <button type="submit" class="checkout-button" id="checkoutButton">Buat Pesanan & Nota →</button>
+              <button
+                type="submit"
+                class="checkout-button"
+                id="checkoutButton"
+              >
+                Buat Pesanan & Nota →
+              </button>
 
-              <small>Pesanan akan dicatat dan nota dapat dikirim melalui WhatsApp.</small>
+              <small>
+                Pesanan akan dicatat dan nota dapat dikirim melalui WhatsApp.
+              </small>
+
             </form>
           </aside>
 
@@ -817,7 +999,14 @@ function renderCartPage() {
       <div class="empty-state">
         <h2>Keranjang masih kosong</h2>
         <p>Pilih produk dari katalog untuk mulai memesan.</p>
-        <a href="?page=catalog" class="primary-btn" data-page="catalog">Mulai Belanja →</a>
+
+        <a
+          href="?page=catalog"
+          class="primary-btn"
+          data-page="catalog"
+        >
+          Mulai Belanja →
+        </a>
       </div>
     `;
   } else {
@@ -826,26 +1015,58 @@ function renderCartPage() {
 
         <div class="thumb">
           <span>${CATEGORY_ICONS[item.category] || "✦"}</span>
-          <img src="${escapeHTML(imageOf(item))}" alt="${escapeHTML(item.name)}" onerror="this.remove()">
+
+          <img
+            src="${escapeHTML(imageOf(item))}"
+            alt="${escapeHTML(item.name)}"
+            onerror="this.remove()"
+          >
         </div>
 
         <div class="cart-item-info">
           <small>${escapeHTML(item.category || "")}</small>
           <h3>${escapeHTML(item.name)}</h3>
-          <p>${Object.entries(item.variants || {})
-              .map(([key, value]) => `${escapeHTML(key)}: ${escapeHTML(value)}`)
-              .join(" · ") || "Varian standar"}</p>
+
+          <p>
+            ${Object.entries(item.variants || {})
+              .map(([key, value]) =>
+                `${escapeHTML(key)}: ${escapeHTML(value)}`
+              )
+              .join(" · ") || "Varian standar"}
+          </p>
+
           <strong>${money(item.price)}</strong>
 
           <div class="cart-quantity">
-            <button type="button" aria-label="Kurangi" data-cart-action="minus" data-cart-key="${escapeHTML(item.key)}">−</button>
+            <button
+              type="button"
+              aria-label="Kurangi"
+              data-cart-action="minus"
+              data-cart-key="${escapeHTML(item.key)}"
+            >−</button>
+
             <span>${item.qty}</span>
-            <button type="button" aria-label="Tambah" data-cart-action="plus" data-cart-key="${escapeHTML(item.key)}">+</button>
-            <button type="button" class="remove-cart" data-cart-action="remove" data-cart-key="${escapeHTML(item.key)}">Hapus</button>
+
+            <button
+              type="button"
+              aria-label="Tambah"
+              data-cart-action="plus"
+              data-cart-key="${escapeHTML(item.key)}"
+            >+</button>
+
+            <button
+              type="button"
+              class="remove-cart"
+              data-cart-action="remove"
+              data-cart-key="${escapeHTML(item.key)}"
+            >Hapus</button>
           </div>
         </div>
 
-        <strong class="cart-item-total">${money(item.price * item.qty)}</strong>
+        <strong class="cart-item-total">
+          ${money(item.price * item.qty)}
+        </strong>
+
       </article>
     `).join("");
   }
@@ -862,20 +1083,27 @@ function renderCartPage() {
   $("#cartTotal").textContent = money(cartTotal());
 
   const button = $("#checkoutButton");
-  if (button) button.disabled = !cart.length;
+
+  if (button) {
+    button.disabled = !cart.length;
+  }
 
   updateCartCount();
 }
 
 function changeCart(key, action) {
   const item = cart.find(product => product.key === key);
+
   if (!item) return;
 
   if (action === "plus") {
     item.qty += 1;
   } else if (action === "minus") {
     item.qty -= 1;
-    if (item.qty <= 0) cart = cart.filter(product => product.key !== key);
+
+    if (item.qty <= 0) {
+      cart = cart.filter(product => product.key !== key);
+    }
   } else if (action === "remove") {
     cart = cart.filter(product => product.key !== key);
   }
@@ -885,7 +1113,7 @@ function changeCart(key, action) {
 }
 
 /* =====================================================
-   11. CHECKOUT DAN NOTA
+   13. CHECKOUT DAN NOTA
 ===================================================== */
 
 function generateReceiptNumber() {
@@ -896,7 +1124,9 @@ function generateReceiptNumber() {
     String(date.getMonth() + 1).padStart(2, "0") +
     String(date.getDate()).padStart(2, "0");
 
-  const random = String(Math.floor(100000 + Math.random() * 900000));
+  const random = String(
+    Math.floor(100000 + Math.random() * 900000)
+  );
 
   return `LRS-${dateCode}-${random}`;
 }
@@ -904,8 +1134,11 @@ function generateReceiptNumber() {
 function normalizePhone(phone) {
   let number = phone.replace(/\D/g, "");
 
-  if (number.startsWith("0")) number = "62" + number.slice(1);
-  else if (number.startsWith("8")) number = "62" + number;
+  if (number.startsWith("0")) {
+    number = "62" + number.slice(1);
+  } else if (number.startsWith("8")) {
+    number = "62" + number;
+  }
 
   return number;
 }
@@ -919,16 +1152,23 @@ function submitOrder(form) {
   const formData = new FormData(form);
 
   const name = String(formData.get("name") || "").trim();
-  const phone = normalizePhone(String(formData.get("phone") || ""));
+  const phone = normalizePhone(
+    String(formData.get("phone") || "")
+  );
   const address = String(formData.get("address") || "").trim();
   const payment = String(formData.get("payment") || "");
   const note = String(formData.get("note") || "").trim();
 
   const problem =
-    name.length < 2 ? "Nama lengkap minimal 2 karakter." :
-    phone.length < 9 || phone.length > 15 ? "Nomor WhatsApp tidak valid. Contoh: 081234567890" :
-    !address ? "Alamat pengiriman wajib diisi." :
-    !payment ? "Pilih metode pembayaran terlebih dahulu." : "";
+    name.length < 2
+      ? "Nama lengkap minimal 2 karakter."
+      : phone.length < 9 || phone.length > 15
+        ? "Nomor WhatsApp tidak valid. Contoh: 081234567890"
+        : !address
+          ? "Alamat pengiriman wajib diisi."
+          : !payment
+            ? "Pilih metode pembayaran terlebih dahulu."
+            : "";
 
   if (problem) {
     showToast(problem);
@@ -943,6 +1183,7 @@ function submitOrder(form) {
     address,
     payment,
     note,
+
     items: cart.map(item => ({
       id: item.id,
       name: item.name,
@@ -950,12 +1191,14 @@ function submitOrder(form) {
       variants: { ...item.variants },
       qty: Number(item.qty)
     })),
+
     total: cartTotal(),
     status: "Pesanan diterima"
   };
 
   const allOrders = getOrders();
   allOrders.push(order);
+
   if (!saveData(STORAGE.orders, allOrders)) {
     showToast("Pesanan gagal disimpan: penyimpanan browser penuh.");
     return;
@@ -969,33 +1212,44 @@ function submitOrder(form) {
 
   $("#receiptContainer").innerHTML = renderReceipt(order);
 
-  $("#receiptContainer").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#receiptContainer").scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
 
   showToast("Pesanan berhasil dibuat.");
 }
 
 function renderReceipt(order) {
   const date = new Date(order.createdAt).toLocaleString("id-ID", {
-    day: "numeric", month: "long", year: "numeric",
-    hour: "2-digit", minute: "2-digit"
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
   });
 
   const rows = order.items.map((item, index) => {
     const variants = Object.entries(item.variants || {})
-      .map(([key, value]) => `${escapeHTML(key)}: ${escapeHTML(value)}`)
+      .map(([key, value]) =>
+        `${escapeHTML(key)}: ${escapeHTML(value)}`
+      )
       .join(", ");
 
     return `
       <tr>
         <td class="c-no">${index + 1}</td>
+
         <td>
           <strong>${escapeHTML(item.name)}</strong>
           ${variants ? `<small>${variants}</small>` : ""}
         </td>
+
         <td class="c-num">${item.qty}</td>
         <td class="c-num">${money(item.price)}</td>
         <td class="c-num">${money(item.price * item.qty)}</td>
-      </tr>`;
+      </tr>
+    `;
   }).join("");
 
   return `
@@ -1006,6 +1260,7 @@ function renderReceipt(order) {
           <strong>LARASSENA</strong>
           <span>Produk UMKM Salatiga</span>
         </div>
+
         <div class="receipt-meta">
           <span class="receipt-title">NOTA PEMESANAN</span>
           <strong>${escapeHTML(order.id)}</strong>
@@ -1019,10 +1274,12 @@ function renderReceipt(order) {
           <strong>${escapeHTML(order.name)}</strong>
           <span>${escapeHTML(order.phone)}</span>
         </div>
+
         <div>
           <span class="r-label">Alamat Pengiriman</span>
           <span>${escapeHTML(order.address)}</span>
         </div>
+
         <div>
           <span class="r-label">Pembayaran</span>
           <strong>${escapeHTML(order.payment)}</strong>
@@ -1040,6 +1297,7 @@ function renderReceipt(order) {
             <th class="c-num">Subtotal</th>
           </tr>
         </thead>
+
         <tbody>${rows}</tbody>
       </table>
 
@@ -1048,13 +1306,29 @@ function renderReceipt(order) {
         <strong>${money(order.total)}</strong>
       </div>
 
-      ${order.note ? `<p class="receipt-note"><span class="r-label">Catatan</span>${escapeHTML(order.note)}</p>` : ""}
+      ${order.note ? `
+        <p class="receipt-note">
+          <span class="r-label">Catatan</span>
+          ${escapeHTML(order.note)}
+        </p>
+      ` : ""}
 
-      <p class="receipt-thanks">Simpan nota ini sebagai bukti pemesanan. Kami akan menghubungi Anda melalui WhatsApp untuk konfirmasi.</p>
+      <p class="receipt-thanks">
+        Simpan nota ini sebagai bukti pemesanan.
+        Kami akan menghubungi Anda melalui WhatsApp untuk konfirmasi.
+      </p>
 
       <div class="receipt-actions">
-        <button class="primary-btn" data-whatsapp-order="${escapeHTML(order.id)}">Kirim Nota ke WhatsApp</button>
-        <button class="secondary-btn" onclick="window.print()">Cetak Nota</button>
+        <button
+          class="primary-btn"
+          data-whatsapp-order="${escapeHTML(order.id)}"
+        >
+          Kirim Nota ke WhatsApp
+        </button>
+
+        <button class="secondary-btn" onclick="window.print()">
+          Cetak Nota
+        </button>
       </div>
 
     </section>
@@ -1062,7 +1336,7 @@ function renderReceipt(order) {
 }
 
 /* =====================================================
-   12. WHATSAPP
+   14. WHATSAPP
 ===================================================== */
 
 function orderMessage(order) {
@@ -1101,11 +1375,15 @@ function whatsappLink(message = "") {
 }
 
 function openWhatsAppOrder(order) {
-  window.open(whatsappLink(orderMessage(order)), "_blank", "noopener");
+  window.open(
+    whatsappLink(orderMessage(order)),
+    "_blank",
+    "noopener"
+  );
 }
 
 /* =====================================================
-   13. NOTIFIKASI
+   15. NOTIFIKASI
 ===================================================== */
 
 let toastTimer;
@@ -1125,11 +1403,14 @@ function showToast(message) {
   toast.classList.add("show");
 
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 2500);
+
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2500);
 }
 
 /* =====================================================
-   14. ANIMASI MUNCUL SAAT SCROLL
+   16. ANIMASI SCROLL
 ===================================================== */
 
 let revealObserver;
@@ -1150,14 +1431,17 @@ function observeReveal() {
           revealObserver.unobserve(entry.target);
         }
       });
-    }, { threshold: .12, rootMargin: "0px 0px -40px 0px" });
+    }, {
+      threshold: .12,
+      rootMargin: "0px 0px -40px 0px"
+    });
   }
 
   items.forEach(el => revealObserver.observe(el));
 }
 
 /* =====================================================
-   15. NAVIGASI HALAMAN
+   17. NAVIGASI HALAMAN
 ===================================================== */
 
 const PAGE_TITLES = {
@@ -1172,7 +1456,10 @@ function renderPage() {
   const params = new URLSearchParams(location.search);
 
   let page = params.get("page") || "home";
-  if (page === "cart") page = "pemesanan";
+
+  if (page === "cart") {
+    page = "pemesanan";
+  }
 
   const category = params.get("category") || "";
   const app = $("#app");
@@ -1190,16 +1477,20 @@ function renderPage() {
       app.innerHTML = catalogPage(category);
       renderCatalog(category);
       break;
+
     case "menu":
       app.innerHTML = menuPage();
       break;
+
     case "about":
       app.innerHTML = aboutPage();
       break;
+
     case "pemesanan":
       app.innerHTML = cartPage();
       renderCartPage();
       break;
+
     default:
       page = "home";
       app.innerHTML = homePage();
@@ -1212,22 +1503,37 @@ function renderPage() {
   app.classList.add("page-enter");
 
   $$("#navigation [data-page]").forEach(link => {
-    link.classList.toggle("active", link.dataset.page === page);
+    link.classList.toggle(
+      "active",
+      link.dataset.page === page
+    );
   });
 
   closeMobileNav();
   updateCartCount();
   observeReveal();
 
-  window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+  window.scrollTo({
+    top: 0,
+    behavior: "instant" in window ? "instant" : "auto"
+  });
 }
 
 function goTo(page, category = "") {
   const params = new URLSearchParams();
-  params.set("page", page);
-  if (category) params.set("category", category);
 
-  history.pushState({}, "", `${location.pathname}?${params.toString()}`);
+  params.set("page", page);
+
+  if (category) {
+    params.set("category", category);
+  }
+
+  history.pushState(
+    {},
+    "",
+    `${location.pathname}?${params.toString()}`
+  );
+
   renderPage();
 }
 
@@ -1235,7 +1541,9 @@ function closeMobileNav() {
   const nav = $("#navigation");
   const toggle = $("#mobileToggle");
 
-  if (nav) nav.classList.remove("open");
+  if (nav) {
+    nav.classList.remove("open");
+  }
 
   if (toggle) {
     toggle.classList.remove("open");
@@ -1244,22 +1552,26 @@ function closeMobileNav() {
 }
 
 /* =====================================================
-   16. EVENT LISTENER
+   18. EVENT LISTENER
 ===================================================== */
 
 document.addEventListener("click", event => {
 
-  // Menu mobile.
   const toggle = event.target.closest("#mobileToggle");
 
   if (toggle) {
-    const open = $("#navigation").classList.toggle("open");
+    const nav = $("#navigation");
+
+    if (!nav) return;
+
+    const open = nav.classList.toggle("open");
+
     toggle.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", String(open));
+
     return;
   }
 
-  // Navigasi halaman.
   const pageLink = event.target.closest("[data-page]");
 
   if (pageLink) {
@@ -1268,7 +1580,6 @@ document.addEventListener("click", event => {
     return;
   }
 
-  // Kategori (beranda & footer).
   const categoryLink = event.target.closest("[data-category-link]");
 
   if (categoryLink) {
@@ -1277,70 +1588,107 @@ document.addEventListener("click", event => {
     return;
   }
 
-  // Tab menu (scroll halus ke grup).
   const anchor = event.target.closest("[data-menu-anchor]");
 
   if (anchor) {
     event.preventDefault();
-    const target = document.getElementById(`menu-${anchor.dataset.menuAnchor}`);
-    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    const target = document.getElementById(
+      `menu-${anchor.dataset.menuAnchor}`
+    );
+
+    if (target) {
+      target.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }
+
     return;
   }
 
-  // Filter katalog.
   const filter = event.target.closest("[data-filter-category]");
 
   if (filter) {
-    activeCategory = filter.dataset.filterCategory === "Semua" ? "" : filter.dataset.filterCategory;
+    activeCategory =
+      filter.dataset.filterCategory === "Semua"
+        ? ""
+        : filter.dataset.filterCategory;
+
     renderCatalog(activeCategory);
     return;
   }
 
-  // Tambah dari katalog / beranda.
   const addButton = event.target.closest("[data-add-cart]");
 
   if (addButton) {
     const card = addButton.closest(".product-card");
 
-    if (addToCart(addButton.dataset.addCart, selectedVariants(addButton.dataset.addCart, card))) {
-      flashButton(addButton, "Ditambahkan", "+ Tambah ke Keranjang");
+    if (
+      addToCart(
+        addButton.dataset.addCart,
+        selectedVariants(addButton.dataset.addCart, card)
+      )
+    ) {
+      flashButton(
+        addButton,
+        "Ditambahkan",
+        "+ Tambah ke Keranjang"
+      );
     }
+
     return;
   }
 
-  // Tambah dari halaman Menu (varian pertama).
   const menuAdd = event.target.closest("[data-menu-add]");
 
   if (menuAdd) {
-    const product = getProducts().find(p => Number(p.id) === Number(menuAdd.dataset.menuAdd));
+    const product = getProducts().find(
+      p => Number(p.id) === Number(menuAdd.dataset.menuAdd)
+    );
+
     const variants = {};
 
     Object.entries(product?.variants || {}).forEach(([name, values]) => {
-      if (Array.isArray(values) && values.length) variants[name] = values[0];
+      if (Array.isArray(values) && values.length) {
+        variants[name] = values[0];
+      }
     });
 
     if (addToCart(menuAdd.dataset.menuAdd, variants)) {
       flashButton(menuAdd, "Masuk", "+ Pesan");
     }
+
     return;
   }
 
-  // Ubah jumlah keranjang.
   const cartButton = event.target.closest("[data-cart-action]");
 
   if (cartButton) {
-    changeCart(cartButton.dataset.cartKey, cartButton.dataset.cartAction);
+    changeCart(
+      cartButton.dataset.cartKey,
+      cartButton.dataset.cartAction
+    );
+
     return;
   }
 
-  // Kirim nota ke WhatsApp.
   const waButton = event.target.closest("[data-whatsapp-order]");
 
   if (waButton) {
-    const order = getOrders().find(item => item.id === waButton.dataset.whatsappOrder);
-    if (order) openWhatsAppOrder(order);
+    const order = getOrders().find(
+      item => item.id === waButton.dataset.whatsappOrder
+    );
+
+    if (order) {
+      openWhatsAppOrder(order);
+    }
   }
 });
+
+/* =====================================================
+   19. FORM CHECKOUT
+===================================================== */
 
 document.addEventListener("submit", event => {
   if (event.target.id === "checkoutForm") {
@@ -1349,12 +1697,20 @@ document.addEventListener("submit", event => {
   }
 });
 
+/* =====================================================
+   20. PENCARIAN PRODUK
+===================================================== */
+
 document.addEventListener("input", event => {
   if (event.target.id === "productSearch") {
     searchKeyword = event.target.value.toLowerCase().trim();
     renderCatalog();
   }
 });
+
+/* =====================================================
+   21. SORTING PRODUK
+===================================================== */
 
 document.addEventListener("change", event => {
   if (event.target.id === "catalogSort") {
@@ -1363,32 +1719,72 @@ document.addEventListener("change", event => {
   }
 });
 
+/* =====================================================
+   22. EVENT BROWSER
+===================================================== */
+
 window.addEventListener("popstate", renderPage);
 
 window.addEventListener("scroll", () => {
   const header = $("#header");
-  if (header) header.classList.toggle("scrolled", window.scrollY > 8);
-}, { passive: true });
+
+  if (header) {
+    header.classList.toggle("scrolled", window.scrollY > 8);
+  }
+}, {
+  passive: true
+});
 
 /* =====================================================
-   17. INISIALISASI
+   23. INISIALISASI LARASSENA
 ===================================================== */
 
 function initializeLarassena() {
+
+  // Siapkan data untuk sesi baru.
+  initializeStorage();
+
+  // Ambil keranjang setelah penyimpanan siap.
   cart = getCart();
 
+  // Link WhatsApp footer.
   const footerWa = $("#footerWhatsApp");
-  if (footerWa) footerWa.href = whatsappLink("Halo LARASSENA, saya ingin bertanya.");
 
-  if (!location.search) {
-    history.replaceState({}, "", `${location.pathname}?page=home`);
+  if (footerWa) {
+    footerWa.href = whatsappLink(
+      "Halo LARASSENA, saya ingin bertanya."
+    );
   }
 
+  // Atur halaman awal.
+  if (!location.search) {
+    history.replaceState(
+      {},
+      "",
+      `${location.pathname}?page=home`
+    );
+  }
+
+  // Tampilkan halaman.
   renderPage();
+
+  // Perbarui jumlah keranjang.
+  updateCartCount();
+
+  console.log("LARASSENA berhasil diinisialisasi.");
 }
 
+/* Jalankan satu kali setelah HTML siap. */
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeLarassena);
+
+  document.addEventListener(
+    "DOMContentLoaded",
+    initializeLarassena,
+    { once: true }
+  );
+
 } else {
+
   initializeLarassena();
+
 }
