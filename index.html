@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="LARASSENA - Marketplace produk UMKM dan oleh-oleh pilihan. Temukan batik, kerajinan, dan kuliner khas Salatiga.">
+  <meta name="theme-color" content="#a62b1b">
+  <title>LARASSENA | Cerita dalam Setiap Karya</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Caveat:wght@600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="announcement">
+    Karya dan produk khas Salatiga
+  </div>
+
+  <!-- NAVBAR -->
+  <header class="header" id="header">
+    <div class="header-inner">
+
+      <a href="?page=home" class="brand" data-page="home" aria-label="LARASSENA - Beranda">
+        <span class="brand-symbol">L</span>
+        <span class="brand-text">
+          <strong>LARASSENA</strong>
+          <small>Javanese Local Treasures</small>
+        </span>
+      </a>
+
+      <nav class="nav" id="navigation" aria-label="Navigasi utama">
+        <a href="?page=home" data-page="home">Beranda</a>
+        <a href="?page=catalog" data-page="catalog">Katalog Produk</a>
+        <a href="?page=menu" data-page="menu">Menu</a>
+        <a href="?page=about" data-page="about">Tentang Kami</a>
+        <a href="?page=pemesanan" data-page="pemesanan" class="nav-cta">
+          Pemesanan
+          <span class="cart-count" id="cartCount">0</span>
+        </a>
+      </nav>
+
+      <button class="mobile-toggle" id="mobileToggle" aria-label="Buka menu" aria-expanded="false" aria-controls="navigation">
+        <span></span><span></span><span></span>
+      </button>
+
+    </div>
+  </header>
+
+  <main id="app"></main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-content">
+
+      <div class="footer-brand">
+        <a href="?page=home" data-page="home" class="brand footer-logo">
+          <span class="brand-symbol">L</span>
+          <span class="brand-text">
+            <strong>LARASSENA</strong>
+            <small>Javanese Local Treasures</small>
+          </span>
+        </a>
+
+        <p>
+          Menghadirkan keindahan budaya dan cita rasa lokal
+          melalui karya UMKM pilihan.
+        </p>
+      </div>
+
+      <div>
+        <h4>Jelajahi</h4>
+        <a href="?page=home" data-page="home">Beranda</a>
+        <a href="?page=catalog" data-page="catalog">Katalog Produk</a>
+        <a href="?page=menu" data-page="menu">Menu</a>
+        <a href="?page=about" data-page="about">Tentang Kami</a>
+        <a href="?page=pemesanan" data-page="pemesanan">Pemesanan</a>
+      </div>
+
+      <div>
+        <h4>Kategori</h4>
+        <a href="?page=catalog&category=Fashion%20%26%20Batik" data-category-link="Fashion & Batik">Batik & Fashion</a>
+        <a href="?page=catalog&category=Kerajinan" data-category-link="Kerajinan">Kerajinan</a>
+        <a href="?page=catalog&category=Makanan" data-category-link="Makanan">Makanan</a>
+        <a href="?page=catalog&category=Minuman" data-category-link="Minuman">Minuman</a>
+      </div>
+
+      <div>
+        <h4>Hubungi Kami</h4>
+        <a href="#" id="footerWhatsApp" target="_blank" rel="noopener">WhatsApp</a>
+        <a href="https://instagram.com/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://tiktok.com/" target="_blank" rel="noopener">TikTok</a>
+        <a href="mailto:larassena@example.com">Email</a>
+        <a href="admin.html" class="footer-admin">Admin LARASSENA ↗</a>
+      </div>
+
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 LARASSENA. All rights reserved.</span>
+      <span>Produk UMKM Salatiga</span>
+    </div>
+  </footer>
+
+  <script src="products-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
