@@ -28,7 +28,7 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 3,
-    name: "Baju Pesona Rejasa",
+    name: "Baju Khas Salatiga",
     category: "Fashion & Batik",
     price: 175000,
     image: "img/rejasa-baju.jpg",
@@ -41,7 +41,7 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 4,
-    name: "Tas Pesona Rejasa",
+    name: "Tas Khas Salatiga",
     category: "Fashion & Batik",
     price: 95000,
     image: "img/rejasa-tas.jpg",
@@ -54,7 +54,7 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 5,
-    name: "Sepatu Pesona Rejasa",
+    name: "Sepatu Khas Salatiga",
     category: "Fashion & Batik",
     price: 145000,
     image: "img/rejasa-sepatu.jpg",
@@ -67,7 +67,7 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 6,
-    name: "Aksesori Pesona Rejasa",
+    name: "Aksesoris",
     category: "Fashion & Batik",
     price: 45000,
     image: "img/aksesoris_rejasa.jpg",
@@ -80,7 +80,7 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 7,
-    name: "Dompet Pesona Rejasa",
+    name: "Dompet Tradisional",
     category: "Fashion & Batik",
     price: 65000,
     image: "img/rejasa-dompet.jpg",
