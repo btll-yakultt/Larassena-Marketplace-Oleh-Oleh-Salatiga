@@ -18,7 +18,7 @@ const DEFAULT_PRODUCTS = [
     name: "Batik Selotigo",
     category: "Fashion & Batik",
     price: 165000,
-    image: "img/batik-selo3.jpg",
+    image: "img/batik-sel03.jpg",
     tag: "Traditional",
     description: "Kain batik dengan sentuhan motif khas daerah khas Kota Salatiga.",
     variants: {
