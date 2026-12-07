@@ -20,7 +20,7 @@ const DEFAULT_PRODUCTS = [
     price: 165000,
     image: "img/Batik-Selotigo-Baru.jpg",
     tag: "Traditional",
-    description: "Kain batik dengan sentuhan motif khas daerah.",
+    description: "Kain batik dengan sentuhan motif khas daerah khas Kota Salatiga.",
     variants: {
       Motif: ["Klasik", "Kontemporer"],
       Ukuran: ["2 Meter", "2,5 Meter"]
@@ -31,7 +31,7 @@ const DEFAULT_PRODUCTS = [
     name: "Batik Pesona Rajasa",
     category: "Fashion & Batik",
     price: 175000,
-    image: "img/batik_rajasa.jpg",
+    image: "img/batik-rajasa.jpg",
     tag: "Fashion",
     description: "Pakaian dengan sentuhan motif lokal yang menarik.",
     variants: {
