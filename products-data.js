@@ -18,7 +18,7 @@ const DEFAULT_PRODUCTS = [
     name: "Batik Selotigo",
     category: "Fashion & Batik",
     price: 165000,
-    image: "img/batik-selotigo.jpg",
+    image: "img/Batik-Selotigo-Baru.jpg",
     tag: "Traditional",
     description: "Kain batik dengan sentuhan motif khas daerah.",
     variants: {
@@ -28,10 +28,10 @@ const DEFAULT_PRODUCTS = [
   },
   {
     id: 3,
-    name: "Baju Khas Salatiga",
+    name: "Batik Pesona Rajasa",
     category: "Fashion & Batik",
     price: 175000,
-    image: "img/rejasa-baju.jpg",
+    image: "img/batik_rajasa.jpg",
     tag: "Fashion",
     description: "Pakaian dengan sentuhan motif lokal yang menarik.",
     variants: {
